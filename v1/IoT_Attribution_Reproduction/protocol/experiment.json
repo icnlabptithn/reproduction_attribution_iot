@@ -1,0 +1,144 @@
+{
+  "seed": 20261215,
+  "sample_seed_2024": 20261224,
+  "reference_sizes": [
+    50,
+    200,
+    1000,
+    5000
+  ],
+  "references_per_size": 100,
+  "reference_alpha": 0.05,
+  "sign_tolerance": 1e-05,
+  "records_per_file": 3000,
+  "calibration_targets": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+  ],
+  "classes": [
+    "DoS",
+    "DDoS"
+  ],
+  "models": [
+    "HGB",
+    "RF",
+    "MLP"
+  ],
+  "model_parameters": {
+    "HGB": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.1,
+      "max_iter": 200,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 20
+    },
+    "MLP": {
+      "alpha": 0.0001,
+      "batch_size": 512,
+      "hidden_layer_sizes": [
+        64,
+        32
+      ],
+      "max_iter": 100
+    },
+    "RF": {
+      "max_depth": 16,
+      "min_samples_leaf": 10,
+      "n_estimators": 100,
+      "n_jobs": 4
+    }
+  },
+  "features": {
+    "CICIoT2023": {
+      "Compact": [
+        "header_length",
+        "protocol_type",
+        "time_to_live",
+        "rate",
+        "fin_flag_number",
+        "syn_flag_number",
+        "rst_flag_number",
+        "psh_flag_number",
+        "ack_flag_number",
+        "http",
+        "https",
+        "tcp",
+        "udp",
+        "min_packet_size",
+        "max_packet_size",
+        "mean_packet_size",
+        "std_packet_size",
+        "inter_arrival_time"
+      ],
+      "Full": [
+        "header_length",
+        "protocol_type",
+        "time_to_live",
+        "rate",
+        "fin_flag_number",
+        "syn_flag_number",
+        "rst_flag_number",
+        "psh_flag_number",
+        "ack_flag_number",
+        "ece_flag_number",
+        "cwr_flag_number",
+        "ack_count",
+        "syn_count",
+        "fin_count",
+        "rst_count",
+        "http",
+        "https",
+        "dns",
+        "telnet",
+        "smtp",
+        "ssh",
+        "irc",
+        "tcp",
+        "udp",
+        "dhcp",
+        "arp",
+        "icmp",
+        "igmp",
+        "ipv",
+        "llc",
+        "total_sum",
+        "min_packet_size",
+        "max_packet_size",
+        "mean_packet_size",
+        "std_packet_size",
+        "inter_arrival_time",
+        "packet_count",
+        "packet_size_variance"
+      ]
+    },
+    "CICIoMT2024": {
+      "Compact": [
+        "Header_Length",
+        "Protocol Type",
+        "Duration",
+        "Rate",
+        "fin_flag_number",
+        "syn_flag_number",
+        "rst_flag_number",
+        "psh_flag_number",
+        "ack_flag_number",
+        "HTTP",
+        "HTTPS",
+        "TCP",
+        "UDP",
+        "Min",
+        "Max",
+        "AVG",
+        "Std"
+      ]
+    }
+  }
+}

@@ -1,0 +1,163 @@
+% !TeX program = xelatex
+\documentclass[onecolumn,12pt,journal]{IEEEtran}
+\usepackage{fontspec}
+\setmainfont{Noto Serif}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,url}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+\sloppy
+\usepackage{listings}
+\lstset{basicstyle=\small\ttfamily,breaklines=true,columns=fullflexible,frame=single,keepspaces=true}
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\begin{document}
+\title{Hướng dẫn tái lập thực nghiệm\\Độ ổn định của đóng góp đặc trưng trong phân loại lưu lượng IoT}
+\author{Nhóm nghiên cứu}
+\maketitle
+\begin{abstract}
+Tài liệu mô tả quy trình chạy độc lập phục vụ bài báo \emph{Contrastive Attribution Stability and Classification Reliability under IoT Traffic Scenario Shift}. Quy trình đọc dữ liệu, xác minh nguồn, huấn luyện lại mô hình, tính các cận xác suất và xuất số liệu. Không yêu cầu mô hình hoặc kết quả chạy trước. Các tệp thiết kế được giữ cố định để tái lập đúng thực nghiệm đã công bố.
+\end{abstract}
+\section{Phạm vi và thiết kế}
+Bài toán phân biệt DoS (Denial of Service) và DDoS (Distributed Denial of Service). Không đánh giá phát hiện lưu lượng bình thường. Đơn vị tách dữ liệu là tệp đặc trưng có nguồn xác định, không phải phiên bắt gói độc lập đã xác minh.
+\begin{itemize}
+\item CICIoT2023: 149 tệp được chọn; 3.000 bản ghi/tệp; 447.000 bản ghi. Giữ bộ 18 đặc trưng; 38 đặc trưng cho hai cấu hình độ nhạy.
+\item CICIoMT2024: 50 tệp DoS/DDoS trong 72 tệp chính thức; 150.000 bản ghi; 17 đặc trưng. Không trộn dữ liệu profiling.
+\item Ba mô hình: Histogram Gradient Boosting (HGB), Random Forest (RF), Multilayer Perceptron (MLP). Tham số cố định trong tệp cấu hình.
+\item 39 cấu hình đánh giá ban đầu; 78 cấu hình huấn luyện đối sánh, tạo 39 phép so sánh cặp. Tổng cộng 117 lượt cấu hình mô hình.
+\end{itemize}
+Trong mỗi cặp, hai tệp huấn luyện mỗi lớp được thay bằng hai tệp thuộc kịch bản kiểm tra. Giữ nguyên tệp hiệu chuẩn, tệp kiểm tra, kích thước mẫu và ngân sách huấn luyện mỗi lớp. Không điều chỉnh mô hình theo nhãn kiểm tra.
+
+\section{Chuẩn bị dữ liệu và môi trường}
+\subsection{Dữ liệu bắt buộc}
+\begin{enumerate}
+\item CICIoT2023: tệp \cmd{ciciot2023.parquet} gốc đã dùng trong nghiên cứu. Tệp chứa \cmd{source\_file}, \cmd{category} và 38 đặc trưng đã chuẩn hóa tên cột. Mã SHA-256 và số dòng nguồn có trong \cmd{protocol/sources\_2023.csv}. Không thay bằng một bản parquet tạo lại hoặc CSV công khai đã gộp khác thứ tự. Chỉ mục 447.000 dòng được cung cấp như thiết kế lấy mẫu, không phải kết quả dự đoán.
+\item CICIoMT2024: thư mục gốc chứa \cmd{WiFI\_and\_MQTT/attacks/CSV/train} và \cmd{test}. Giữ nguyên tên, nội dung và cấu trúc 72 tệp. Mã kiểm tra chỉ sử dụng 50 tệp đủ phạm vi.
+\end{enumerate}
+Nguồn chính thức: \url{https://www.unb.ca/cic/datasets/iotdataset-2023.html} và \url{https://www.unb.ca/cic/datasets/iomt-dataset-2024.html}. Nếu không có đúng tệp parquet nghiên cứu, cần lấy lại bản gốc từ người quản lý dữ liệu; không tự tạo dữ liệu thay thế. Tất cả 89 nguồn đã niêm phong vẫn bị loại. Không cần truy cập nội dung của các tệp niêm phong để huấn luyện.
+
+\subsection{Yêu cầu máy}
+Khuyến nghị RAM tối thiểu 16 GB, ưu tiên 32 GB; ổ SSD còn ít nhất 50 GB ngoài dữ liệu đầu vào. Đây là ước lượng dung lượng, không phải thời gian hay cấu hình bắt buộc. Không cần GPU. Dùng Python 3.12.9 và các phiên bản thư viện trong \cmd{requirements.txt}. Tốt nhất giữ môi trường đã chạy bài báo. Các thư viện khác phiên bản có thể làm đổi kết quả số.
+
+\subsection{Cài đặt trên Windows}
+Giải nén gói, mở PowerShell tại thư mục chứa \cmd{run.py}. Với môi trường mới:
+\begin{lstlisting}
+py -3.12 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py -m pip freeze
+\end{lstlisting}
+Nếu đã có môi trường đúng phiên bản, đặt \cmd{\$py} tới tệp Python của môi trường đó. Không cài đè. Nếu cài đặt thất bại, lưu thông báo lỗi; không tự hạ phiên bản thư viện.
+\begin{lstlisting}
+Copy-Item paths.example.json paths.json
+notepad paths.json
+\end{lstlisting}
+Sửa đúng ba đường dẫn. Ví dụ:
+\begin{lstlisting}
+{
+  "ciciot2023_archive":
+      "D:/data/archive/ciciot2023.parquet",
+  "ciciomt2024_root":
+      "D:/data/CICIoMT2024",
+  "output": "D:/research/IoT_results"
+}
+\end{lstlisting}
+Đường dẫn output phải nằm ngoài thư mục code và dữ liệu. Dùng ký tự / trong JSON.
+
+\section{Trình tự thực hiện}
+\subsection{Kiểm thử}
+\begin{lstlisting}
+& $py verify_package.py
+& $py run.py selftest
+\end{lstlisting}
+Phải thấy PACKAGE PASS và SELFTEST PASS. Phép thử dùng dữ liệu tổng hợp nhỏ; kiểm tra phân hoạch, ba mô hình, cận thống kê, đối sánh cặp, phát hiện hỏng checkpoint. Không sử dụng tập kiểm tra nghiên cứu.
+\subsection{Kiểm kê và duyệt thiết kế}
+\begin{lstlisting}
+& $py run.py prepare
+\end{lstlisting}
+Đợi PREPARE PASS. Mở thư mục \cmd{units/CP00\_inventory}. Kiểm tra:
+\begin{itemize}
+\item \cmd{input\_hashes.csv}: tệp đầu vào đúng mã SHA-256.
+\item \cmd{source\_inventory.csv}: 149 nguồn 2023 và 50 nguồn 2024 được chọn. 89 nguồn niêm phong không thuộc tập huấn luyện, hiệu chuẩn hay kiểm tra.
+\item \cmd{audit\_plan\_counts.csv}, \cmd{paired\_plan\_counts.csv}: cả hai lớp trong từng vai trò. Đối sánh đúng ngân sách.
+\end{itemize}
+Không tiếp tục nếu bất kỳ mục nào lỗi. Không sửa danh sách nguồn hay tự đổi phân hoạch. Khi thiết kế đã được duyệt:
+\begin{lstlisting}
+& $py run.py freeze
+\end{lstlisting}
+FREEZE PASS tạo LOCK.json, giữ mã băm dữ liệu, code, thiết kế và môi trường.
+\subsection{Chạy toàn bộ}
+\begin{lstlisting}
+& $py run.py run
+& $py run.py status
+\end{lstlisting}
+Lệnh run thực hiện toàn bộ thực nghiệm theo thứ tự định sẵn. Không có lựa chọn bỏ qua cấu hình. Chạy lại lệnh status khi cần kiểm tra. Kết thúc phải có COMPLETE, PACK PASS và trạng thái xuất báo cáo PASS.
+
+\section{Checkpoint và phục hồi}
+\begin{table}[!ht]
+\caption{Các điểm kiểm tra}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXr@{}}
+\toprule
+Điểm & Công việc và điều kiện hoàn thành & Số đơn vị\\
+\midrule
+CP00 & Xác minh dữ liệu, phân hoạch, nguồn và mã băm & 1\\
+CP01 & Đọc 2023, lấy mẫu từng tệp 2024, hợp nhất 2024 & 52\\
+CP02 & Đối sánh vector chính xác và huấn luyện mô hình & 156\\
+CP03 & Cận tham chiếu theo từng khối 10 lần lấy mẫu & 2.340\\
+CP04 & Đánh giá dấu, rủi ro và đối sánh bản ghi & 156\\
+CP05 & Tổng hợp CSV, tạo 5 hình và 5 bảng & 1\\
+PACK & Đóng gói và kiểm tra SHA-256, CRC & 1\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Mỗi đơn vị hoàn thành có DONE.json chứa danh sách mã băm và phụ thuộc. Tệp được ghi vào thư mục tạm trước khi đổi tên. Một khóa hệ điều hành ngăn hai tiến trình cùng ghi. Nhật ký lưu trạng thái RUN, SKIP, PASS, FAILED.
+\par
+Nếu mất điện hoặc lỗi máy, khởi động lại và chạy đúng lệnh \cmd{run.py run}. Code xác minh nội dung và bỏ qua đơn vị hợp lệ. Chỉ chạy lại phần hỏng hoặc chưa xong và các phần phụ thuộc. Một lần fit chưa hoàn thành phải huấn luyện lại; không khôi phục giữa các vòng tối ưu. Nếu checkpoint lấy mẫu cả archive chưa hoàn thành, đọc lại archive. Giữ nguyên LOCK.json, môi trường và thư mục kết quả. Không xóa tệp khóa hoặc tệp lỗi.
+\par
+Nếu lỗi do đổi môi trường hoặc SHA-256, dừng và khôi phục đầu vào đúng. Nếu chỉ thiếu ZIP kết quả cuối, chạy \cmd{run.py pack}. Không chép file DONE.json giữa các lần chạy. Không mở đồng thời hai tiến trình ghi vào cùng thư mục.
+
+\section{Chỉ tiêu và file kết quả}
+Ước lượng hai kỳ vọng có điều kiện lớp từ tập fitting bằng lấy mẫu có hoàn lại; không dùng tập test. Kích thước mẫu 50, 200, 1.000, 5.000; mỗi cỡ 100 lần ở đánh giá ban đầu. Đối sánh cặp dùng 5.000 mẫu/lớp và 100 lần. Mức ý nghĩa 0,05, dung sai dấu $10^{-5}$. Cận Hoeffding và Bernstein thực nghiệm được kiểm tra đồng thời. Dấu được đối sánh với ngưỡng xác suất. Tỷ lệ lỗi có điều kiện chỉ xác định khi số bản ghi được giữ lớn hơn 0.
+\begin{table}[!ht]
+\caption{Các CSV tổng hợp bắt buộc}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{0.34\textwidth}X@{}}
+\toprule
+Tệp & Nội dung kiểm tra\\
+\midrule
+\cmd{performance.csv}, \cmd{confusion.csv} & Accuracy, balanced accuracy, macro F1 và ma trận nhầm lẫn theo vai trò.\\
+\cmd{scenario\_errors.csv}, \cmd{source\_errors.csv} & Số bản ghi và số lỗi theo kịch bản, tệp, lớp thật.\\
+\cmd{reference\_bounds.csv} & Cỡ mẫu, lần lặp, cận dưới/trên, kỳ vọng thật và độ phủ.\\
+\cmd{joint\_trials.csv} & Dấu dương/âm/đổi dấu/chưa xác định, lỗi xác nhận dấu.\\
+\cmd{sign\_identity.csv}, \cmd{fixed\_reference.csv} & Đối sánh với ngưỡng xác suất và mẫu tham chiếu cố định.\\
+\cmd{risk\_coverage.csv}, \cmd{thresholds.csv}, \cmd{error\_auc.csv} & Rủi ro, độ giữ, ngưỡng hiệu chuẩn và AUC (Area Under the Curve).\\
+\cmd{paired\_summary.csv}, \cmd{paired\_files.csv} & Kết quả cặp, lớp thật, vector không trùng cả hai phía; nguồn tệp.\\
+\cmd{overlap\_summary.csv}, \cmd{fit\_diagnostics.csv} & Trùng vector và cảnh báo hội tụ.\\
+\cmd{record\_index\_*.csv.gz}, \cmd{sampling\_summary\_*.csv} & Chỉ mục và số bản ghi lấy mẫu; nguồn dữ liệu.\\
+\cmd{checkpoint\_status.csv}, \cmd{record\_artifacts.csv} & Trạng thái, đường dẫn và SHA-256 tệp truy vết.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Không chỉnh số liệu hoặc loại bỏ cảnh báo MLP. Cận xác suất có thể không phủ trong một số lần thử; vẫn ghi lại. Phép đối sánh dấu chỉ bắt buộc không sai khác ngoài biên dung sai số. Không yêu cầu các chỉ tiêu rủi ro phải giống một giá trị đã chọn trước.
+
+\section{Tái tạo bài báo và bàn giao}
+Thư mục \cmd{units/CP05\_export} chứa bảng CSV, tệp LaTeX và hình PDF/PNG. Các tệp \cmd{tables/plan}, \cmd{identity}, \cmd{paired}, \cmd{coverage}, \cmd{selectivity} tương ứng năm bảng của bài báo. Thư mục \cmd{figure\_data} chứa dữ liệu vẽ bốn hình thực nghiệm; hình kiến trúc mạng là sơ đồ minh họa. \cmd{tables/text\_result\_ranges.csv} cung cấp số liệu diễn giải trong văn bản. \cmd{structural\_checks.csv} kiểm tra 39 phép so sánh cặp, tổng 10.953.000 lượt đánh giá, số cấu hình và số lần thử cận.
+\par
+Có thể tạo lại các hình và bảng độc lập từ CSV đã xuất, không huấn luyện lại. Chạy tại thư mục code:
+\begin{lstlisting}
+& $py render_report.py "D:/research/IoT_results/units/CP05_export" "D:/research/IoT_report_render"
+\end{lstlisting}
+Lệnh tạo thư mục mới và không sửa checkpoint gốc.
+\par
+Sau COMPLETE, gửi \cmd{paper\_results.zip} và \cmd{PACK.json}. Kiểm tra mã băm:
+\begin{lstlisting}
+Get-FileHash D:/research/IoT_results/paper_results.zip
+Get-Content D:/research/IoT_results/PACK.json
+\end{lstlisting}
+Hai giá trị SHA-256 phải giống nhau. Giữ toàn bộ thư mục kết quả để truy vết, gồm tệp score, quyết định theo bản ghi, đối sánh vector, nhật ký và checkpoint. ZIP gửi giảng viên chứa CSV tổng hợp, thiết kế, code và hình/bảng; không chứa các tệp score và quyết định dung lượng lớn. Các tệp lớn có mã kiểm tra trong bảng truy vết.
+\par
+Lưu ý về phạm vi: các kết quả chỉ cho phân loại nhị phân DoS/DDoS trên hai bộ dữ liệu đã định. Không suy rộng thành chứng nhận mức lỗi của hệ thống phát hiện xâm nhập hoặc độc lập ở cấp phiên bắt gói.
+\end{document}

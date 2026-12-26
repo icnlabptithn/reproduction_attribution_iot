@@ -1,0 +1,9 @@
+data/
+__pycache__/
+*.pyc
+*.tmp
+*.part
+# cấu hình đường dẫn riêng của từng máy (dùng paths.example.json làm mẫu)
+paths.json
+# kết quả chạy đầy đủ (checkpoint, tệp score) nếu được tạo lại
+IoT_results_v1/
